@@ -127,8 +127,10 @@ export default function GalleryScreen() {
   const fetchEntries = useCallback(async () => {
     console.log("[Gallery] Fetching photo entries");
     try {
-      const data = await apiGet<JournalEntry[]>("/api/entries");
-      const withPhotos = data.filter((e) => !!e.photo_url);
+      const data = await apiGet<{ entries: JournalEntry[] } | JournalEntry[]>("/api/entries");
+      const list = Array.isArray(data) ? data : (data as { entries: JournalEntry[] }).entries ?? [];
+      console.log(`[Gallery] Fetched ${list.length} entries`);
+      const withPhotos = list.filter((e) => !!e.photo_url);
       const sorted = withPhotos.sort(
         (a, b) => new Date(b.entry_date).getTime() - new Date(a.entry_date).getTime()
       );

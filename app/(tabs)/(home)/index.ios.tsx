@@ -8,6 +8,7 @@ import {
   Alert,
 } from "react-native";
 import { useRouter, Stack } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 import { Image } from "expo-image";
 import { Camera, BookOpen, Plus } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -188,8 +189,10 @@ export default function HomeScreen() {
   const fetchEntries = useCallback(async () => {
     console.log("[Journal] Fetching entries");
     try {
-      const data = await apiGet<JournalEntry[]>("/api/entries");
-      const sorted = [...data].sort(
+      const data = await apiGet<{ entries: JournalEntry[] } | JournalEntry[]>("/api/entries");
+      const list = Array.isArray(data) ? data : (data as { entries: JournalEntry[] }).entries ?? [];
+      console.log(`[Journal] Fetched ${list.length} entries`);
+      const sorted = [...list].sort(
         (a, b) => new Date(b.entry_date).getTime() - new Date(a.entry_date).getTime()
       );
       setEntries(sorted);
@@ -201,9 +204,12 @@ export default function HomeScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    fetchEntries();
-  }, [fetchEntries]);
+  useFocusEffect(
+    useCallback(() => {
+      console.log("[Journal] Screen focused — refreshing entries");
+      fetchEntries();
+    }, [fetchEntries])
+  );
 
   const handleRefresh = () => {
     console.log("[Journal] Pull to refresh");
